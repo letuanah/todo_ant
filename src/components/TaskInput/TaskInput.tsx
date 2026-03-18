@@ -1,6 +1,7 @@
 import { Todo } from '@/types/todo.type'
-import type { FormProps } from 'antd'
-import { Button, Form, Input } from 'antd'
+import { Button, Input } from 'antd'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
 
 interface TaskInputProps {
   addTodo: (name: string) => void
@@ -8,50 +9,62 @@ interface TaskInputProps {
   finishEditTodo: (name: string) => void
 }
 
+interface FormValues {
+  name: string
+}
+
 export default function TaskInput({ addTodo, currentTodo, finishEditTodo }: TaskInputProps) {
-  const [form] = Form.useForm()
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors }
+  } = useForm<FormValues>({
+    defaultValues: {
+      name: currentTodo?.name ?? ''
+    }
+  })
 
-  const onFinish: FormProps<{ name: string }>['onFinish'] = (values) => {
-    console.log('name', values.name)
+  useEffect(() => {
+    reset({
+      name: currentTodo?.name ?? ''
+    })
+  }, [currentTodo, reset])
 
+  const onSubmit = (values: FormValues) => {
     if (currentTodo) {
       finishEditTodo(values.name)
     } else {
       addTodo(values.name)
     }
-
-    form.resetFields()
+    reset()
   }
 
   return (
     <div>
-      <Form
-        style={{ width: '100%' }}
-        form={form}
-        onFinish={onFinish}
-        fields={[
-          {
-            name: ['name'],
-            value: currentTodo?.name ?? ''
-          }
-        ]}
-      >
+      <form onSubmit={handleSubmit(onSubmit)} style={{ width: '100%' }}>
         <div className='flex flex-col space-x-2 md:flex-row'>
-          <Form.Item
-            name={'name'}
-            className='flex-1'
-            label='Title'
-            rules={[{ required: true, message: 'This field cannot be left blank.' }]}
-          >
-            <Input width={'100%'} placeholder="What's is the title of your todo? " />
-          </Form.Item>
-          <Form.Item>
+          <div className='flex-1'>
+            <label htmlFor='name' className='block mb-2'>
+              Title
+            </label>
+            <Input
+              id='name'
+              {...register('name', {
+                required: 'This field cannot be left blank.'
+              })}
+              placeholder="What's is the title of your todo? "
+              status={errors.name ? 'error' : ''}
+            />
+            {errors.name && <p className='mt-1 text-sm text-red-500'>{errors.name.message}</p>}
+          </div>
+          <div className='flex items-end'>
             <Button htmlType='submit' variant='filled' color='default'>
               {currentTodo ? 'Done' : 'Add'}
             </Button>
-          </Form.Item>
+          </div>
         </div>
-      </Form>
+      </form>
     </div>
   )
 }
